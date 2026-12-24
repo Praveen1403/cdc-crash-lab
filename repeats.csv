@@ -1,0 +1,4 @@
+tool,fault,repeat,seed,missing_rows,extra_rows,wrong_rows,duplicate_events,recovery_seconds,verdict
+debezium-server,F2,1,4,0,4,2,,122,did_not_recover
+debezium-server,F2,1,2,0,2,1,,121,did_not_recover
+debezium-server,F2,2,4,0,1,0,,123,did_not_recover

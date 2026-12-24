@@ -1,0 +1,19 @@
+{
+  "name": "source",
+  "config": {
+    "connector.class": "io.debezium.connector.postgresql.PostgresConnector",
+    "tasks.max": "1",
+    "plugin.name": "pgoutput",
+    "database.hostname": "pg-source",
+    "database.port": "5432",
+    "database.user": "lab",
+    "database.password": "lab",
+    "database.dbname": "lab",
+    "topic.prefix": "lab",
+    "schema.include.list": "public",
+    "transforms": "unwrap",
+    "transforms.unwrap.type": "io.debezium.transforms.ExtractNewRecordState",
+    "transforms.unwrap.add.fields": "op,table,lsn",
+    "transforms.unwrap.delete.tombstone.handling.mode": "rewrite"
+  }
+}

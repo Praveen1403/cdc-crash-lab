@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.DS_Store
+# Logs of failed runs, and your own runs
+*.logs/
+my-runs*
+# Working notes, kept local
+/PLAN.md
+/CLAUDE.md
+/progress.md

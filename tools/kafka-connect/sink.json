@@ -1,0 +1,26 @@
+{
+  "name": "sink",
+  "config": {
+    "connector.class": "org.apache.iceberg.connect.IcebergSinkConnector",
+    "tasks.max": "2",
+    "topics": "lab.public.accounts,lab.public.transfers",
+    "iceberg.tables": "cdc.accounts,cdc.transfers",
+    "iceberg.tables.route-field": "__table",
+    "iceberg.table.cdc.accounts.route-regex": "accounts",
+    "iceberg.table.cdc.transfers.route-regex": "transfers",
+    "iceberg.tables.auto-create-enabled": "true",
+    "iceberg.control.commit.interval-ms": "3000",
+    "iceberg.catalog.type": "rest",
+    "iceberg.catalog.uri": "http://lakekeeper:8181/catalog",
+    "iceberg.catalog.warehouse": "lab",
+    "iceberg.catalog.io-impl": "org.apache.iceberg.aws.s3.S3FileIO",
+    "iceberg.catalog.client.region": "us-east-1",
+    "iceberg.catalog.s3.endpoint": "http://storage:8333",
+    "iceberg.catalog.s3.path-style-access": "true",
+    "iceberg.catalog.s3.access-key-id": "lab",
+    "iceberg.catalog.s3.secret-access-key": "labsecret",
+    "transforms": "offset",
+    "transforms.offset.type": "org.apache.kafka.connect.transforms.InsertField$Value",
+    "transforms.offset.offset.field": "__kafka_offset"
+  }
+}
