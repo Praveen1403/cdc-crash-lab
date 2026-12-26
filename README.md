@@ -1,10 +1,14 @@
 # CDC Crash Lab
 
-Three open-source tools can copy changes from Postgres to Apache Iceberg as they happen. This lab crashes each one in the same ways, then compares every row with Postgres to see what was lost, duplicated or wrong.
+[![Tests](https://github.com/Praveen1403/cdc-crash-lab/actions/workflows/test.yml/badge.svg)](https://github.com/Praveen1403/cdc-crash-lab/actions/workflows/test.yml)
+
+**Crash three Postgres-to-Iceberg replication tools in the same ways, then check every row for losses, duplicates and errors.**
+
+Debezium Server, Flink CDC and Kafka Connect can each copy changes from Postgres to Apache Iceberg as they happen (change data capture, CDC). This lab shows what each one leaves behind after a crash.
 
 Everything runs on your own machine in Docker, with made-up data and only open-source software.
 
-## Result
+## Results
 
 Runs that ended with exactly the same rows as Postgres, out of 5:
 
@@ -37,13 +41,24 @@ The Iceberg sink appends every change by design, so you work out the current sta
 
 The sink did not cause them: it wrote no Kafka message twice. The Debezium source sent events to Kafka again after the kill. Kafka Connect can prevent that with exactly-once support for sources, which is off by default and was left off here.
 
-It also needed 88 to 94 seconds to recover from a kill; the other tools' passing runs needed 25 to 49. I did not look into why.
+It also needed 88 to 94 seconds to recover from a kill; the other tools' passing runs needed 25 to 49. The cause was not investigated.
 
-## Reproduce a failure
+## Requirements
 
-You need macOS or Linux, Docker with Compose and about 8 GB of memory for it, [uv](https://docs.astral.sh/uv/getting-started/installation/) and `make`. The first run downloads about 6 GB of images. The ports 15432, 18080 and 18181 on 127.0.0.1 must be free. All published runs were on macOS. On Ubuntu 24.04 (ARM), in a container with its own Docker Engine, I only ran `flink-cdc` and `kafka-connect` once each, without a fault; both passed.
+- Docker with Compose and about 8 GB of memory. The first run downloads about 6 GB of images
+- [uv](https://docs.astral.sh/uv/getting-started/installation/)
+- `make`
+- Free ports 15432, 18080 and 18181 on 127.0.0.1
 
-On Windows, use [WSL 2](https://learn.microsoft.com/windows/wsl/install) and clone the project inside it, not under `/mnt/c`. I have not tested that.
+| System | Status |
+|---|---|
+| macOS | Developed and tested here (Apple M5). All published runs are from this machine |
+| Linux | Partly tested: on Ubuntu 24.04 (ARM), in a container with its own Docker Engine, `flink-cdc` and `kafka-connect` passed one run each, without a fault. On x86, only the fast tests run (on every push) |
+| Windows | Not tested. Use [WSL 2](https://learn.microsoft.com/windows/wsl/install) and clone the project into its own file system, not under `/mnt/c` |
+
+## Quick start
+
+This reproduces a failure. Run every command from the project folder.
 
 ```sh
 make run TOOL=debezium-server FAULT=F2 SEED=4 RESULTS=my-runs.csv
@@ -58,7 +73,7 @@ debezium-server fault=F2 seed=4: {'missing_rows': 0, 'extra_rows': 4, 'wrong_row
 
 `make` then reports an error, because a failed comparison is a failed command. `make down` removes the containers and their data.
 
-**Your numbers can differ.** The seed repeats the data and the moment of the crash, but not to the millisecond. This case failed every time I ran it, with different rows. Seed 2 passed in the table above and failed when repeated. The repeats are in [repeats.csv](repeats.csv). If yours passes, try another seed from 1 to 5.
+**Your numbers can differ.** The seed repeats the data and the moment of the crash, but not to the millisecond. This case failed in every run made for this project, with different rows. Seed 2 passed in the table above and failed when repeated. The repeats are in [repeats.csv](repeats.csv). If yours passes, try another seed from 1 to 5.
 
 **About terms:** each run starts a private Lakekeeper catalog on your machine and accepts its terms of use for you, because the catalog does not start without that. See `create_warehouse` in [lab/run.py](lab/run.py).
 
@@ -103,8 +118,8 @@ seeded changes -> Postgres -> [ one tool ] -> Iceberg on SeaweedFS
 Each tool uses its defaults, or else the example from its own docs. The one deliberate exception is `upsert-keep-deletes=false`, which is neither. The files are in [tools/](tools/). These choices matter most:
 
 - **Commit interval:** 3 seconds for Flink CDC (from its docs) and for Kafka Connect. The Kafka Connect default is 5 minutes, longer than the time limit, so every run would have failed.
-- **Postgres `REPLICA IDENTITY FULL`** for every tool, because Flink CDC stopped on an update without it when I tried.
-- **Connect worker 4.3.1:** the Iceberg 1.12.0 sink did not start on Kafka Connect 4.4.0 when I tried.
+- **Postgres `REPLICA IDENTITY FULL`** for every tool, because Flink CDC stopped on an update without it in a trial.
+- **Connect worker 4.3.1:** the Iceberg 1.12.0 sink did not start on Kafka Connect 4.4.0 in a trial.
 - **debezium-server-iceberg saves its position after every batch** (`offset.flush.interval.ms=0`), as in its Lakekeeper example.
 
 ## Limits
@@ -114,7 +129,7 @@ Each tool uses its defaults, or else the example from its own docs. The one deli
 - **A passing run is not watched further** after two clean checks, 3 seconds apart and after all changes are in.
 - **This is not a speed test.** `recovery_seconds` includes the rest of the changes, so for most runs it is only the shortest time possible.
 - **Small and simple:** two tables, one Postgres, one machine, a few thousand changes, no schema changes.
-- **Debezium Server runs emulated on Apple Silicon,** because its image is published for amd64 only. Linux on ARM needs amd64 emulation set up in Docker. All runs were made on one Apple M5 Mac.
+- **Debezium Server runs emulated on Apple Silicon,** because its image is published for amd64 only. Linux on ARM needs amd64 emulation set up in Docker.
 - **F3 was mostly a hard stop.** Postgres gets 10 seconds to stop. In 17 of the 20 runs it did not stop cleanly and was killed (exit code 137).
 - [results.csv](results.csv) holds earlier runs, made while the lab was being built. Their kills all hit at the same moment, so they are not in the table above.
 
