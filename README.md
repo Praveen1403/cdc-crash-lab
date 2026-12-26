@@ -41,7 +41,9 @@ It also needed 88 to 94 seconds to recover from a kill; the other tools' passing
 
 ## Reproduce a failure
 
-You need macOS or Linux, Docker with Compose and about 8 GB of memory for it, [uv](https://docs.astral.sh/uv/getting-started/installation/) and `make`. The first run downloads about 6 GB of images. The ports 15432, 18080 and 18181 on 127.0.0.1 must be free.
+You need macOS or Linux, Docker with Compose and about 8 GB of memory for it, [uv](https://docs.astral.sh/uv/getting-started/installation/) and `make`. The first run downloads about 6 GB of images. The ports 15432, 18080 and 18181 on 127.0.0.1 must be free. All published runs were on macOS. On Ubuntu 24.04 (ARM), in a container with its own Docker Engine, I only ran `flink-cdc` and `kafka-connect` once each, without a fault; both passed.
+
+On Windows, use [WSL 2](https://learn.microsoft.com/windows/wsl/install) and clone the project inside it, not under `/mnt/c`. I have not tested that.
 
 ```sh
 make run TOOL=debezium-server FAULT=F2 SEED=4 RESULTS=my-runs.csv

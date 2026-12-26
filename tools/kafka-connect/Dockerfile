@@ -10,8 +10,11 @@ RUN echo "505b4d92baf9a2b55c3893bfa1b50289a0bf0051109d81f0a92825f406c28be9096be3
  && jar xf gradle.zip && chmod +x gradle-8.14.5/bin/gradle && mkdir iceberg && tar xzf iceberg.tar.gz -C iceberg --strip-components 1
 RUN cd iceberg && ../gradle-8.14.5/bin/gradle --no-daemon -x test -x integrationTest \
     :iceberg-kafka-connect:iceberg-kafka-connect-runtime:installDist
+# From Maven Central: Debezium replaces its Docker images under the same tag, and the old digest is then gone
+ADD --checksum=sha256:2c06bbc7e25dda9c7abcd260fff326896a8b6f54b7e7a77beb1867cd27649346 https://repo1.maven.org/maven2/io/debezium/debezium-connector-postgres/3.8.0.Final/debezium-connector-postgres-3.8.0.Final-plugin.tar.gz debezium.tar.gz
+RUN tar xzf debezium.tar.gz
 
 # 4.3.1, not 4.4.0: the sink calls AppInfoParser, a class that Kafka 4.4.0 moved, and fails to start there.
 FROM apache/kafka:4.3.1@sha256:77e3df9054047a88b520d0cc46e16696d3b22022e1d580aeccd2632df6532837
-COPY --from=quay.io/debezium/connect:3.8.0.Final@sha256:314d9f8affeb0511bcee6266b3d09159af6123b579b91ba9483c7da71e4212db /kafka/connect/debezium-connector-postgres /opt/plugins/debezium-postgres
+COPY --from=sink /build/debezium-connector-postgres /opt/plugins/debezium-postgres
 COPY --from=sink /build/iceberg/kafka-connect/kafka-connect-runtime/build/install/iceberg-kafka-connect-runtime /opt/plugins/iceberg-sink
